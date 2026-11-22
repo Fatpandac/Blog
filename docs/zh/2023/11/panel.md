@@ -69,4 +69,4 @@ watch([x, y], (newValue) => {
 ```
 
 体查看[源码](https://github.com/Fatpandac/DemoPlayground/tree/main/packages/panel)，验 <a href="/demo/panel.html" target="_blank">Demo</a>
-![演示视频 GIF](/images/panel.gif)
+<video src="/images/panel.mp4" aria-label="演示视频" autoplay loop muted playsinline></video>

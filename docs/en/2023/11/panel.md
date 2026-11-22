@@ -72,4 +72,4 @@ watch([x, y], (newValue) => {
 ```
 
 Check out the [source code](https://github.com/Fatpandac/DemoPlayground/tree/main/packages/panel), and try the <a href="/demo/panel.html" target="_blank">demo</a>.
-![Demo GIF](/images/panel.gif)
+<video src="/images/panel.mp4" aria-label="Demo video" autoplay loop muted playsinline></video>

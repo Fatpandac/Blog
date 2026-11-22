@@ -13,7 +13,7 @@ categories:
 
 "Metroid Dread," which I purchased some time ago, finally arrived today :tada:! This was the Nintendo game I was most interested in among those released last year (2021).
 
-![Metroid Dread Game Card](/images/lA1ZpuyUGDkdTKE.jpg)
+![Metroid Dread Game Card](/images/lA1ZpuyUGDkdTKE.webp)
 
 <!-- more -->
 

@@ -16,7 +16,7 @@ categories:
 
 先看东西吧！
 
-![screenshot](/images/fzfSearch.gif)
+<video src="/images/fzfSearch.mp4" aria-label="fzfSearch VSCode 插件演示" autoplay loop muted playsinline></video>
 
 主要就是在 VSCode 里面在窗口启动一个终端窗口然后在里面使用 `fzf` 来完成对应的搜索，
 使用 `bat` 来完成代码的 preview 窗口渲染然后然后在使用内容搜索的时候使用 `ripgrep`。

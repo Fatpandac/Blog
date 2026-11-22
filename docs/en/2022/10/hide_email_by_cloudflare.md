@@ -29,10 +29,10 @@ To make it convenient to use across all system applications, I decided not to wr
 
 After a day of development, I completed the extension I envisioned. This extension has two main entry points: one is "List Hide Email," where you can view all your current forwarding rules and also delete them.
 
-![Untitled](/images/pusDtvtKHC43.png)
+![Raycast Hide Email extension: List Hide Email view](/images/pusDtvtKHC43.webp)
 
 The other entry point is "Create Hide Email," where you can create new forwarding rules. It thoughtfully auto-completes the email prefix based on your domain for the email address you're creating, allowing you to complete the forwarding creation more quickly. This is highly efficient when you don't have very specific requirements for the email address.
 
-![Untitled](/images/f611L-XAT6I3.png)
+![Raycast Hide Email extension: Create Hide Email form](/images/f611L-XAT6I3.webp)
 
 After creating it, I uploaded a standalone copy to my own GitHub repository [https://github.com/Fatpandac/Raycast-Cloudflare-Email-Routing](https://github.com/Fatpandac/Raycast-Cloudflare-Email-Routing). Then, I also submitted a PR to the official Raycast extension library. Once it officially launches on the Raycast Store, I'll promote it on V2EX. This is already the third Raycast extension I've written, and I feel quite seasoned and familiar with the process.

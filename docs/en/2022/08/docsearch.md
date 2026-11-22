@@ -26,7 +26,7 @@ Currently, it supports most front-end documentation websites.
 Welcome to use it, and feel free to submit more documentation websites 🙏.
 
 <a title="Install DocSearch Raycast Extension" href="https://www.raycast.com/Fatpandac/docsearch#install">
-  <img height="64" style="height: 64px" src="https://assets.raycast.com/Fatpandac/docsearch/install_button@2x.png">
+  <img alt="Install DocSearch Raycast Extension" height="64" style="height: 64px" src="https://assets.raycast.com/Fatpandac/docsearch/install_button@2x.png">
 </a>
 
 repo: [https://github.com/Fatpandac/DocSearch](https://github.com/Fatpandac/DocSearch)

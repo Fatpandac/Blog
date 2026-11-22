@@ -130,7 +130,7 @@ from(bucket: "below-bucket")
 ```
 
 下面是一个简单的示例 Dashboard：
-![Grafana Dashboard Example](/images/grafana_below_dashboard.png)
+![Grafana Dashboard Example](/images/grafana_below_dashboard.webp)
 
 这个看板相应的配置文件可以在我的 GitHub 仓库中找到：[grafana_dashboard.json](https://github.com/Fatpandac/BelowUploader/blob/main/assets/grafana_dashboard.json)
 

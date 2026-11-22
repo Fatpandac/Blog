@@ -10,7 +10,7 @@ categories:
 
 前段时间购入的《密特罗德生存恐惧》在今天总算是到了:tada:，这是老任去年（2021）发布的游戏中我最在意的了。
 
-![《密特罗德生存恐惧》游戏卡](/images/lA1ZpuyUGDkdTKE.jpg)
+![《密特罗德生存恐惧》游戏卡](/images/lA1ZpuyUGDkdTKE.webp)
 
 <!-- more -->
 

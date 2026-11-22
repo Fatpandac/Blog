@@ -17,7 +17,7 @@ In the past few days, I needed to use VSCode for some tasks. When I was using Ne
 
 Let's look at it first:
 
-![screenshot](/images/fzfSearch.gif)
+<video src="/images/fzfSearch.mp4" aria-label="fzfSearch VSCode extension demo" autoplay loop muted playsinline></video>
 
 The core idea is to open a terminal inside VSCode and use `fzf` to perform searches. `bat` is used to render the preview window, and for content searching, `ripgrep` is used.
 

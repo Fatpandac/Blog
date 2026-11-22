@@ -26,10 +26,10 @@ Cloudflare 的这个功能确实不错，我第一时间就开通了，第一个
 
 经过了一天的开发，完成了我所设想的插件，在这个插件上总共有两个入口，一个是 List Hide Email 在这个入口即入可以看到你当前所设置的所有转发，在这里你还可以删除对应的转发，
 
-![Untitled](/images/pusDtvtKHC43.png)
+![Raycast Hide Email 插件：List Hide Email 列表](/images/pusDtvtKHC43.webp)
 
 另一个入口则是 Create Hide Email 在这里你可以创建新的转发规则，在这还贴心的帮你自动补充了根据自己域名创建邮箱地址的邮箱前缀，这样你就可以更快速的完成创建转发了，在你对邮箱地址要求不是很详细的时候它会更高率。
 
-![Untitled](/images/f611L-XAT6I3.png)
+![Raycast Hide Email 插件：Create Hide Email 表单](/images/f611L-XAT6I3.webp)
 
 在创建完之后我就到就上传了单独的一份到了我自己的 GitHub 上‣ ，再然后我也提交了一份 PR 到 Raycast 官方的插件库中，等到时候正式上线了 Raycast Store 之后我再到 V2EX 上面宣传一下吧，这已经是我写的第三个 Raycast 的插件了，感觉有点驾轻就熟轻车熟路了。
