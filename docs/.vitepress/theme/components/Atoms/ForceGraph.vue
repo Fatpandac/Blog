@@ -118,9 +118,7 @@ function movePointer(event: PointerEvent) {
     const position = displayPosition(node);
     const point = instance.graph2ScreenCoords(position.x, position.y);
     const radius = calcNodeSize(node) * Math.min(1, Math.max(0.45, instance.zoom()));
-    const box = hoveredNode.value && hoverTargets.has(node.id) ? labelHitBoxes.get(node.id) : undefined;
-    return Math.hypot(point.x - pointerPosition.x, point.y - pointerPosition.y) <= radius + 2
-      || (box && pointerPosition.x >= box.left && pointerPosition.x <= box.right && pointerPosition.y >= box.top && pointerPosition.y <= box.bottom);
+    return Math.hypot(point.x - pointerPosition.x, point.y - pointerPosition.y) <= radius;
   });
   if (target) focusNode(target);
   else if (!keepLayout) focusNode(null);
@@ -169,31 +167,43 @@ function focusNode(node: (NodeObject & Node) | null) {
     hoverPositions.set(node.id, { ...position });
     hoverTargets.set(node.id, { ...position });
     const anchor = instance.graph2ScreenCoords(position.x, position.y);
+    const viewport = { width: instance.width(), height: instance.height() };
     const occupied: LabelBox[] = [{ left: anchor.x - 18, top: anchor.y - 18, right: anchor.x + 18, bottom: anchor.y + 18 }];
+    ctx.save();
+    const labelWidth = (entry: Node) => {
+      ctx.font = labelFont(entry);
+      return Math.min(viewport.width - 40, ctx.measureText(entry.id).width + 6);
+    };
     const anchorLabel = labelHitBoxes.get(node.id);
+    const width = labelWidth(node);
+    const height = labelHeight(node);
+    let box: LabelBox | null;
     if (anchorLabel) {
-      occupied.push(anchorLabel);
+      const left = Math.max(8, Math.min((anchorLabel.left + anchorLabel.right - width) / 2, viewport.width - 8 - width));
+      const top = Math.max(8, Math.min(anchorLabel.top, viewport.height - 8 - height));
+      box = { left, top, right: left + width, bottom: top + height };
+    } else {
+      box = placeGraphLabel({ ...anchor, radius: 16 }, { width, height }, viewport, occupied);
+    }
+    if (box) {
+      occupied.push(box);
       hoverLabelOffsets.set(node.id, {
-        x: (anchorLabel.left - anchor.x) / hoverScale, y: (anchorLabel.top - anchor.y) / hoverScale,
-        width: (anchorLabel.right - anchorLabel.left) / hoverScale, height: (anchorLabel.bottom - anchorLabel.top) / hoverScale,
+        x: (box.left - anchor.x) / hoverScale, y: (box.top - anchor.y) / hoverScale,
+        width: width / hoverScale, height: height / hoverScale,
       });
     }
-    ctx.save();
-    ctx.font = '11px system-ui, sans-serif';
     for (const neighbor of instance.graphData().nodes) {
       if (neighbor.id === node.id || !isConnected(neighbor)) continue;
       const position = displayPosition(neighbor);
       const point = instance.graph2ScreenCoords(position.x, position.y);
-      ctx.font = neighbor.type === 'category' ? '600 12px system-ui, sans-serif' : '400 11px system-ui, sans-serif';
-      const maxWidth = Math.max(40, Math.min(160, (instance.width() - 32) / 2 - 30));
-      const width = Math.min(maxWidth, ctx.measureText(neighbor.id).width) + 6;
-      const box = placeGraphLabel({ ...point, radius: 16 }, { width: width + 24, height: 32 }, { width: instance.width(), height: instance.height() }, occupied);
+      const width = labelWidth(neighbor);
+      const height = labelHeight(neighbor);
+      const box = placeGraphLabel({ ...point, radius: 16 }, { width: width + 24, height: height + 8 }, viewport, occupied);
       if (!box) continue;
       occupied.push(box);
-      const target = instance.screen2GraphCoords(box.left + 8, box.top + 16);
+      const target = instance.screen2GraphCoords(box.left + 8, (box.top + box.bottom) / 2);
       hoverPositions.set(neighbor.id, { ...position });
       hoverTargets.set(neighbor.id, target);
-      const height = neighbor.type === 'category' ? 18 : 16;
       hoverLabelOffsets.set(neighbor.id, { x: 14 / hoverScale, y: -height / 2 / hoverScale, width: width / hoverScale, height: height / hoverScale });
     }
     ctx.restore();
@@ -221,11 +231,6 @@ onMounted(() => {
         graph.value?.zoomToFit(0, 48);
         resetLabelLayout();
       }
-    })
-    .nodeLabel(node => {
-      const label = document.createElement('span');
-      label.textContent = node.id;
-      return label;
     })
     .showPointerCursor(node => !!node && 'type' in node && (node.type === 'post' || node.type === 'category'))
     .width(forceGraph.value?.clientWidth || 400)
@@ -299,10 +304,15 @@ function isConnected(node: Node, source: (NodeObject & Node) | null = hoveredNod
   );
 }
 
+const labelFontSize = (node: Node) => node.type === 'category' ? 12 : 11;
+const labelHeight = (node: Node) => labelFontSize(node) + 5;
+const labelFont = (node: Node, scale = 1) => `${node.type === 'category' ? 600 : 400} ${labelFontSize(node) / scale}px system-ui, sans-serif`;
+
 function drawLabels(ctx: CanvasRenderingContext2D) {
   const instance = graph.value!;
   const globalScale = instance.zoom();
-  const scaleRatio = globalScale / labelScale;
+  const fontScale = hoveredNode.value ? hoverScale : labelScale;
+  const scaleRatio = globalScale / fontScale;
   const viewport = { width: instance.width(), height: instance.height() };
   const priority = { category: 0, post: 1, tag: 2 };
   const offsets = hoveredNode.value ? hoverLabelOffsets : labelOffsets;
@@ -336,19 +346,14 @@ function drawLabels(ctx: CanvasRenderingContext2D) {
   for (const entry of visible) {
     const { node, point, radius } = entry;
     const focused = node.id === highlightedNode.value?.id || isConnected(node, highlightedNode.value);
-    const fontSize = node.type === 'category' ? 12 : 11;
-    const fontScale = hoveredNode.value && node.id !== hoveredNode.value.id ? hoverScale : labelScale;
-    const font = `${node.type === 'category' ? 600 : 400} ${fontSize / fontScale}px system-ui, sans-serif`;
+    const font = labelFont(node, fontScale);
     ctx.font = font;
     let label = node.id;
-    const maxWidth = hoveredNode.value && node.id !== hoveredNode.value.id
-      ? (hoverLabelOffsets.get(node.id)?.width || 160 / hoverScale) * hoverScale - 6
-      : 160;
-    if (ctx.measureText(label).width * fontScale > maxWidth) {
-      while (ctx.measureText(label + '…').width * fontScale > maxWidth) label = label.slice(0, -1);
+    if (!hoveredNode.value && ctx.measureText(label).width * fontScale > 160) {
+      while (ctx.measureText(label + '…').width * fontScale > 160) label = label.slice(0, -1);
       label += '…';
     }
-    const size = { width: ctx.measureText(label).width * globalScale + 6 * scaleRatio, height: (fontSize + 5) * scaleRatio };
+    const size = { width: ctx.measureText(label).width * globalScale + 6 * scaleRatio, height: labelHeight(node) * scaleRatio };
     let box = cachedBoxes.get(node.id);
     if (!box) {
       const placedBox = placeGraphLabel({ ...point, radius }, size, viewport, occupied);
@@ -388,7 +393,7 @@ function drawLabels(ctx: CanvasRenderingContext2D) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
     ctx.fillStyle = node.type === 'category' ? colors.value.category : data.isDark.value ? '#cbd5e1' : '#475569';
-    ctx.fillText(label, text.x, text.y);
+    ctx.fillText(label, text.x, text.y, (box.right - box.left) / globalScale - 6 / fontScale);
     ctx.globalAlpha = 1;
   }
   // 同步文字命中区域，避免库的 800ms 缓存把点击映射到旧位置。
@@ -449,6 +454,8 @@ watchEffect(() => {
         }
       })
       .nodePointerAreaPaint((node, color, ctx, globalScale) => {
+        // 背景节点不能盖住前景标签的点击区域。
+        if (hoveredNode.value && !hoverTargets.has(node.id)) return;
         ctx.fillStyle = color;
         ctx.beginPath();
         const position = displayPosition(node);
@@ -472,18 +479,6 @@ watchEffect(() => {
 
 .posts-graph[aria-busy="true"] {
   visibility: hidden;
-}
-
-.posts-graph :deep(.float-tooltip-kap) {
-  max-width: min(320px, calc(100vw - 32px));
-  padding: 10px 14px;
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 8px;
-  background: var(--vp-c-bg-elv);
-  color: var(--vp-c-text-1);
-  font: 13px/1.6 var(--vp-font-family-base);
-  overflow-wrap: anywhere;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
 }
 </style>
 

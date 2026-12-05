@@ -141,7 +141,7 @@ test('posts graph fills the viewport without changing the list layout', {
               if (frame && method === 'fillText') {
                 const transform = this.getTransform()
                 const point = new DOMPoint(args[1], args[2]).matrixTransform(transform)
-                frame.labels.push({ text: args[0], x: point.x, y: point.y, width: this.measureText(args[0]).width * transform.a, height: Number(/([\d.]+)px/.exec(this.font)[1]) * transform.a })
+                frame.labels.push({ text: args[0], x: point.x, y: point.y, width: Math.min(this.measureText(args[0]).width, args[3] ?? Infinity) * transform.a, height: Number(/([\d.]+)px/.exec(this.font)[1]) * transform.a })
               }
             }
             return original.apply(this, args)
@@ -184,16 +184,18 @@ test('posts graph fills the viewport without changing the list layout', {
         assert.equal(titleOnlyHover.labels.length, overview.labels.length, 'Inactive title hover must keep the overview labels visible')
         const articleNode = overview.nodes.find(node => ['#9b9af5', '#6366f1'].includes(node.color))
         assert.ok(articleNode)
+        await page.mouse.move(canvasBounds.x + articleNode.x + articleNode.radius + 1, canvasBounds.y + articleNode.y)
+        await waitForGraph(page)
+        assert.equal((await canvas.evaluate(element => element.graphFrame)).labels.length, overview.labels.length, 'Hover just outside a solid circle must not focus the node')
         await page.mouse.move(canvasBounds.x + articleNode.x, canvasBounds.y + articleNode.y)
-        await page.locator('.float-tooltip-kap').waitFor({ state: 'visible' })
-        assert.ok(titles.includes((await page.locator('.float-tooltip-kap').textContent()).trim()), 'Hovering a title must reveal the full article name')
-        const focusedFrame = await canvas.evaluate(element => element.graphFrame)
         await waitForGraph(page)
         const expanded = await canvas.evaluate(element => element.graphFrame)
+        assert.ok(expanded.labels.some(label => label.text === titles[0]), 'Hover must draw the full article name on the canvas')
+        assert.equal(await page.locator('.float-tooltip-kap:visible').count(), 0, 'Hover must not show a floating tooltip')
         assert.ok(expanded.nodes.some((node, index) => Math.hypot(node.x - overview.nodes[index].x, node.y - overview.nodes[index].y) > 10), 'Hover must spread associated nodes apart')
         assert.ok(expanded.labels.length > 1 && expanded.labels.length < overview.labels.length, 'Hover must focus labels on the selected node and its immediate neighbors')
         assert.ok(Math.abs(expanded.transform.a - overview.transform.a) < 0.001 && Math.abs(expanded.transform.e - overview.transform.e) < 1 && Math.abs(expanded.transform.f - overview.transform.f) < 1, 'Hover must preserve the camera')
-        assert.ok(focusedFrame.nodes.length === expanded.nodes.length)
+        assert.equal(expanded.labels.length, expanded.nodes.filter(node => node.alpha === 1).length, 'Every highlighted node must have a canvas label')
         for (let i = 0; i < expanded.labels.length; i++) {
           const a = expanded.labels[i]
           for (const b of expanded.labels.slice(i + 1)) {
@@ -213,17 +215,24 @@ test('posts graph fills the viewport without changing the list layout', {
         }
         await page.mouse.move(canvasBounds.x + end.x, canvasBounds.y + end.y)
         await waitForGraph(page)
+        const categoryTitleHover = await canvas.evaluate(element => element.graphFrame)
+        assert.deepEqual(categoryTitleHover.labels.map(label => label.text), expanded.labels.map(label => label.text), 'Hovering the category title must keep the article group open without switching focus')
+        const categoryNode = expanded.nodes.find(node => node.alpha === 1 && ['#5eead4', '#0f766e'].includes(node.color))
+        assert.ok(categoryNode)
+        await page.mouse.move(canvasBounds.x + categoryNode.x, canvasBounds.y + categoryNode.y)
+        await waitForGraph(page)
         const reached = await canvas.evaluate(element => element.graphFrame)
         assert.ok(reached.labels.length > expanded.labels.length, 'Reaching the category must expand its own related nodes, not keep the old article group')
         assert.ok(reached.nodes.some((node, index) => Math.hypot(node.x - expanded.nodes[index].x, node.y - expanded.nodes[index].y) > 10), 'Switching the active node must change associated node positions')
         assert.ok(reached.nodes.filter(node => ['#9b9af5', '#6366f1'].includes(node.color) && node.alpha === 1).length > 1, 'The new category must highlight its related articles')
-        const nextDestination = reached.labels.find(label => matchesTitle(label, titles[1]))
-        assert.ok(nextDestination)
-        await page.mouse.move(canvasBounds.x + nextDestination.x, canvasBounds.y + nextDestination.y + nextDestination.height / 2)
+        assert.ok(titles.some(title => reached.labels.some(label => label.text === title) && !overview.labels.some(label => label.text === title)), 'Category hover must also reveal full article names')
+        const postIndices = overview.nodes.flatMap((node, index) => ['#9b9af5', '#6366f1'].includes(node.color) ? [index] : [])
+        const nextArticle = reached.nodes[postIndices[1]]
+        assert.equal(nextArticle.alpha, 1)
+        await page.mouse.move(canvasBounds.x + nextArticle.x, canvasBounds.y + nextArticle.y)
         await waitForGraph(page)
         const switched = await canvas.evaluate(element => element.graphFrame)
-        assert.ok(switched.labels.length < reached.labels.length, 'Entering another article must replace the category group with that article and its neighbors')
-        const postIndices = overview.nodes.flatMap((node, index) => ['#9b9af5', '#6366f1'].includes(node.color) ? [index] : [])
+        assert.ok(switched.labels.length < reached.labels.length && switched.labels.some(label => label.text === titles[1]), 'Entering another article circle must replace the category group with that article and its neighbors')
         const unrelatedIndex = postIndices[2]
         assert.ok(Math.hypot(switched.nodes[unrelatedIndex].x - overview.nodes[unrelatedIndex].x, switched.nodes[unrelatedIndex].y - overview.nodes[unrelatedIndex].y) < 1, 'Previously expanded nodes unrelated to the new selection must return to their original positions')
         assert.equal(switched.nodes[unrelatedIndex].alpha, 0.12, 'Unrelated old nodes must no longer remain highlighted')
@@ -321,6 +330,8 @@ test('posts graph fills the viewport without changing the list layout', {
         await waitForGraph(page)
         const categoryGroup = await canvas.evaluate(element => element.graphFrame)
         assert.ok(categoryGroup.labels.length > 10, 'Hovering the main category must expose its article group')
+        assert.equal(categoryGroup.labels.length, categoryGroup.nodes.filter(node => node.alpha === 1).length, 'Every highlighted node must have a canvas label on mobile')
+        assert.ok(categoryGroup.labels.every(label => !label.text.endsWith('…')), 'Category hover must not truncate names on mobile')
         for (let i = 0; i < categoryGroup.labels.length; i++) {
           const a = categoryGroup.labels[i]
           for (const b of categoryGroup.labels.slice(i + 1)) {
@@ -332,8 +343,8 @@ test('posts graph fills the viewport without changing the list layout', {
         const targetTitle = titles.find(title => matchesTitle(target, title))
         await page.mouse.move(remounted.x + target.x, remounted.y + target.y + target.height / 2)
         await waitForGraph(page)
-        const articleGroup = await canvas.evaluate(element => element.graphFrame)
-        assert.ok(articleGroup.labels.length < categoryGroup.labels.length, 'Arriving at an article title must expand the article rather than retain its category group')
+        const articleTitleHover = await canvas.evaluate(element => element.graphFrame)
+        assert.deepEqual(articleTitleHover.labels.map(label => label.text), categoryGroup.labels.map(label => label.text), 'Hovering the article title must not switch focus before clicking')
         if (process.env.GRAPH_SCREENSHOT_DIR) await page.screenshot({ path: join(process.env.GRAPH_SCREENSHOT_DIR, `${screenshotName}-safe-navigation.png`) })
         await page.mouse.click(remounted.x + target.x, remounted.y + target.y + target.height / 2)
         await page.waitForURL(url => url.pathname !== path)
